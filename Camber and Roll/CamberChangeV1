@@ -1,0 +1,99 @@
+function [camberChangeLeftWheel, camberChangeRightWheel] = CamChangeFromAccel(OUTTopLeft,OUTBotLeft,INTopLeft,INBotLeft, ...
+        OUTTopRight,OUTBotRight,INTopRight,INBotRight,contactPatchLeft,contactPatchRight, Front_Spring_Stiffness,Rear_Spring_Stiffness,...
+    Front_Motion_Ratio,Rear_Motion_Ratio,Tyre_Rate,Track_Width,Wheelbase,Sprung_Mass,front_Roll_Centre_Height,...
+    rear_Roll_Centre_Height,Sprung_Mass_Centre,lateral_acceleration)
+
+
+    % Camber change relative to the ground, when positive this means top of wheel tilts outwards
+    % Body rolls towards the left
+    
+    [RC, ICLeft, ICRight] = compute_Roll_Centre_New(OUTTopLeft,OUTBotLeft,INTopLeft,INBotLeft, ...
+        OUTTopRight,OUTBotRight,INTopRight,INBotRight,contactPatchLeft,contactPatchRight);
+
+    rollAngleDegrees= Acceleration_to_Roll(Front_Spring_Stiffness,Rear_Spring_Stiffness,...
+    Front_Motion_Ratio,Rear_Motion_Ratio,Tyre_Rate,Track_Width,Wheelbase,Sprung_Mass,front_Roll_Centre_Height,...
+    rear_Roll_Centre_Height,Sprung_Mass_Centre,lateral_acceleration);
+
+    % Left wheel
+    FVSALengthLeft = ICLeft(1) - contactPatchLeft(1);          % signed, positive if the IC is inboard
+    wheelTravelLeft = (RC(1) - contactPatchLeft(1)) * sind(rollAngleDegrees);
+    camberChangeRateDegreePerMillimetreLeft = atand(1 / FVSALengthLeft);
+    suspensionCamberChangeLeft = camberChangeRateDegreePerMillimetreLeft * wheelTravelLeft;
+    camberChangeLeftWheel = rollAngleDegrees - suspensionCamberChangeLeft;
+    
+    % Right wheel (droop, so travel is negative)
+    FVSALengthRight = contactPatchRight(1) - ICRight(1);       % signed, positive if the IC is inboard
+    wheelTravelRight = -(contactPatchRight(1) - RC(1)) * sind(rollAngleDegrees);
+    camberChangeRateDegreePerMillimetreRight = atand(1 / FVSALengthRight);
+    suspensionCamberChangeRight = camberChangeRateDegreePerMillimetreRight * wheelTravelRight;
+    camberChangeRightWheel = -rollAngleDegrees - suspensionCamberChangeRight;
+    
+    end
+
+function [roll_Centre, inst_Centre_Left, inst_Centre_Right] = compute_Roll_Centre_New(OUTTopLeft,OUTBotLeft,INTopLeft,INBotLeft, ...
+        OUTTopRight,OUTBotRight,INTopRight,INBotRight,contactPatchLeft,contactPatchRight)
+    % Input coordinates should be relative to an origin at the FRONT LEFT TYRE
+    % CONTACT PATCH
+    % If coordinates area relative to vehicle centre of gravity, coordinate
+    %transforms must first be done
+    %%%%%%%%%%%%%%%%%%%%%%%%%% LEFT INSTANT CENTRE %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    gradient_Top_Left = (INTopLeft(2) - OUTTopLeft(2))/(INTopLeft(1)-OUTTopLeft(1));
+    gradient_Bot_Left = (INBotLeft(2) - OUTBotLeft(2))/(INBotLeft(1)-OUTBotLeft(1));
+    inst_Centre_Y_Left = (gradient_Top_Left*OUTTopLeft(1)-gradient_Bot_Left*OUTBotLeft(1)+OUTBotLeft(2) - OUTTopLeft(2))/(gradient_Top_Left-gradient_Bot_Left);
+    inst_Centre_Z_Left = gradient_Top_Left*(inst_Centre_Y_Left-OUTTopLeft(1))+OUTTopLeft(2);
+    %%%%%%%%%%%%%%%%%%%%%%%%%% RIGHT INSTANT CENTRE %%%%%%%%%%%%%%%%%%%%%%%%%%%
+    gradient_Top_Right = (INTopRight(2) - OUTTopRight(2))/(INTopRight(1)-OUTTopRight(1));
+    gradient_Bot_Right = (INBotRight(2) - OUTBotRight(2))/(INBotRight(1)-OUTBotRight(1));
+    inst_Centre_Y_Right = (gradient_Top_Right*OUTTopRight(1)-gradient_Bot_Right*OUTBotRight(1)+OUTBotRight(2) - OUTTopRight(2))/(gradient_Top_Right-gradient_Bot_Right);
+    inst_Centre_Z_Right = gradient_Top_Right*(inst_Centre_Y_Right-OUTTopRight(1))+OUTTopRight(2);
+    %%%%%%%%%%%%%%%%%%%%%%%%%% ROLL CENTRE CALCULATION %%%%%%%%%%%%%%%%%%%%%%%%
+    inst_Centre_Right = [inst_Centre_Y_Right inst_Centre_Z_Right];
+    inst_Centre_Left = [inst_Centre_Y_Left inst_Centre_Z_Left];
+    
+    slope_CP_to_IC_Left = (inst_Centre_Left(2) - contactPatchLeft(2))/(inst_Centre_Left(1)-contactPatchLeft(1));
+    slope_CP_to_IC_Right = (inst_Centre_Right(2) - contactPatchRight(2))/(inst_Centre_Right(1)-contactPatchRight(1));
+    roll_Centre_Y = (slope_CP_to_IC_Right*inst_Centre_Right(1)-slope_CP_to_IC_Left*inst_Centre_Left(1)+inst_Centre_Left(2)- ...
+                     inst_Centre_Right(2))/(slope_CP_to_IC_Right-slope_CP_to_IC_Left);
+    roll_Centre_Z = slope_CP_to_IC_Right*(roll_Centre_Y-inst_Centre_Right(1)) + inst_Centre_Right(2);
+    roll_Centre= [roll_Centre_Y, roll_Centre_Z];
+    end
+
+%%%%%%%% NEW BIT roll angle %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    
+function roll_angle = Acceleration_to_Roll(Front_Spring_Stiffness,Rear_Spring_Stiffness,...
+    Front_Motion_Ratio,Rear_Motion_Ratio,Tyre_Rate,Track_Width,Wheelbase,Sprung_Mass,front_Roll_Centre_Height,...
+    rear_Roll_Centre_Height,Sprung_Mass_Centre,lateral_acceleration)
+
+    %%% NRA Calculation
+    
+    Sprung_Weight = Sprung_Mass*9.81;
+    Sprung_Centre_Perpendicular_NRA = define_Roll_Axis_Distance(front_Roll_Centre_Height,rear_Roll_Centre_Height,-Sprung_Mass_Centre(1),Sprung_Mass_Centre(3),Wheelbase);
+
+    %%%%%%%%%%%%%%%%%%%% ROLL STIFFNESS CALCULATIONS %%%%%%%%%%%%%%%%%%%%%%
+    Front_Roll_Rate = (Front_Spring_Stiffness*Front_Motion_Ratio^2*Track_Width^2*Tyre_Rate)/(2*(Front_Spring_Stiffness*Front_Motion_Ratio^2+Tyre_Rate)); %Nm/rad
+    Rear_Roll_Rate  = (Rear_Spring_Stiffness*Rear_Motion_Ratio^2*Track_Width^2*Tyre_Rate)/(2*(Rear_Spring_Stiffness*Rear_Motion_Ratio^2+Tyre_Rate)); %Nm/rad
+
+    Vehicle_Roll_Sensitivity_rad = (Sprung_Weight*Sprung_Centre_Perpendicular_NRA)/(Front_Roll_Rate + Rear_Roll_Rate); %rad/g
+    Vehicle_Roll_Sensitivity_deg = Vehicle_Roll_Sensitivity_rad*(180/pi); %deg/g
+
+    roll_angle = lateral_acceleration * Vehicle_Roll_Sensitivity_deg; % g's
+
+end
+
+
+function h_2 = define_Roll_Axis_Distance(z_RF,z_RR,a_s,h_s,l)
+
+    % z_RF = Front roll centre height
+    % z_RR = Rear roll centre height
+    
+    frontRoll = [0 z_RF];
+    rearRoll = [l z_RR];
+    sprungCentre = [a_s h_s];
+    
+    NRA = rearRoll - frontRoll;
+    NRA_Perp = [-(z_RR-z_RF) l]*(1/sqrt((z_RR-z_RF)^2+l^2));
+    
+    FrontR_to_SprungC = sprungCentre - frontRoll;
+    h_2 = dot(FrontR_to_SprungC,NRA_Perp);
+    
+    end
