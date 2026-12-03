@@ -29,65 +29,6 @@ deltaX = 1;
 filetable = readtable("Vehicle Profile for PM-LTS.xlsx"); 
 file = table2array(filetable(:,2));
 
-% Read vehicle profile (column 2 = values)
-%filetable = readtable("Vehicle_Parameters_and_Pickup_Points.xlsx");
-%file = table2array(filetable(:,2));
-
-% Parameters
-%Front_Motion_Ratio = file(3); % Spring motion / wheel centre motion (-)
-%Rear_Motion_Ratio = file(4); % Spring motion / wheel centre motion (-)
-% Track_Width = file(5); % Track width (m)
-% Wheelbase = file(6); % Wheelbase (m)
-% Sprung_Mass = file(8); % Sprung mass (kg)
-% Front_Unsprung_Mass = file(9); % Front unsprung mass (axle total) (kg)
-% Rear_Unsprung_Mass = file(10); % Rear unsprung mass (axle total) (kg)
-% Centre_of_Gravity_X = file(11); % Vehicle CG, X (m)
-% Centre_of_Gravity_Y = file(12); % Vehicle CG, Y (m)
-% Centre_of_Gravity_Z = file(13); % Vehicle CG, Z (m)
-% Sprung_Mass_Centre_X = file(14); % Sprung mass centre, X (m)
-% Sprung_Mass_Centre_Y = file(15); % Sprung mass centre, Y (m)
-% Sprung_Mass_Centre_Z = file(16); % Sprung mass centre, Z (m)
-% Front_Unsprung_Mass_Centre_X = file(17); % Front unsprung mass centre, X (m)
-% Front_Unsprung_Mass_Centre_Y = file(18); % Front unsprung mass centre, Y (m)
-% Front_Unsprung_Mass_Centre_Z = file(19); % Front unsprung mass centre, Z (m)
-% Rear_Unsprung_Mass_Centre_X = file(20); % Rear unsprung mass centre, X (m)
-% Rear_Unsprung_Mass_Centre_Y = file(21); % Rear unsprung mass centre, Y (m)
-% Rear_Unsprung_Mass_Centre_Z = file(22); % Rear unsprung mass centre, Z (m)
-% Tyre_Rate = file(23); % Vertical tyre stiffness (N/m)
-% Front_Spring_Stiffness = file(24); % Front spring rate (N/m)
-% Rear_Spring_Stiffness = file(25); % Rear spring rate (N/m)
-% Tyre_Pressure = file(26); % Tyre pressure (psi)
-% 
-% % Suspension pickup points [x y z], mm -> m
-% FRONT_INTOPLEFTFRONT = file(27:29)' / 1000;
-% FRONT_INTOPLEFTAFT = file(30:32)' / 1000;
-% FRONT_INBOTLEFTFRONT = file(33:35)' / 1000;
-% FRONT_INBOTLEFTAFT = file(36:38)' / 1000;
-% FRONT_INTOPRIGHTFRONT = file(39:41)' / 1000;
-% FRONT_INTOPRIGHTAFT = file(42:44)' / 1000;
-% FRONT_INBOTRIGHTFRONT = file(45:47)' / 1000;
-% FRONT_INBOTRIGHTAFT = file(48:50)' / 1000;
-% FRONT_OUTTOPLEFT = file(51:53)' / 1000;
-% FRONT_OUTBOTLEFT = file(54:56)' / 1000;
-% FRONT_OUTTOPRIGHT = file(57:59)' / 1000;
-% FRONT_OUTBOTRIGHT = file(60:62)' / 1000;
-% FRONT_LEFTCONTACTPATCH = file(63:65)' / 1000;
-% FRONT_RIGHTCONTACTPATCH = file(66:68)' / 1000;
-% REAR_INTOPLEFTFRONT = file(69:71)' / 1000;
-% REAR_INTOPLEFTAFT = file(72:74)' / 1000;
-% REAR_INBOTLEFTFRONT = file(75:77)' / 1000;
-% REAR_INBOTLEFTAFT = file(78:80)' / 1000;
-% REAR_INTOPRIGHTFRONT = file(81:83)' / 1000;
-% REAR_INTOPRIGHTAFT = file(84:86)' / 1000;
-% REAR_INBOTRIGHTFRONT = file(87:89)' / 1000;
-% REAR_INBOTRIGHTAFT = file(90:92)' / 1000;
-% REAR_OUTTOPLEFT = file(93:95)' / 1000;
-% REAR_OUTBOTLEFT = file(96:98)' / 1000;
-% REAR_OUTTOPRIGHT = file(99:101)' / 1000;
-% REAR_OUTBOTRIGHT = file(102:104)' / 1000;
-% REAR_LEFTCONTACTPATCH = file(105:107)' / 1000;
-% REAR_RIGHTCONTACTPATCH = file(108:110)' / 1000;
-
 % Necessary
 Mass = file(1); % Mass (kg)
 C_Drag = file(2); % Drag Coefficient (Coefficient)
@@ -510,6 +451,44 @@ end
 % -------------------------------------------------------------------------
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% -------------------------------------------------------------------------
+
+% Configures the table with times and points 
+df = figure(1);
+cnames = {'Time (s)','Points', 'Fastest Time'};
+rnames = {'Edurance','Acceleration','Skidpad'};
+eventsData = zeros(2,length(events));
+eventsData(3,:) = eventFastest;
+eventsData(2,:) = eventScores;
+eventsData(1,:) = eventTimes;
+
+eventsData = eventsData';
+
+t = uitable(df,'Data',eventsData,...
+    'ColumnName',cnames,...
+    'RowName',events,...
+    'ColumnWidth',{90});
+
+% Event Score
+% _________________________________________________________________________
+subplot(2,3,3),plot(1)
+pos = get(subplot(2,3,3),'position');
+delete(subplot(2,3,3))
+set(t,'units','normalized')
+set(t,'position',pos)
+
+subplot(2,3,2)
+legend(events,'Location','northeast')
+subplot(2,3,4)
+legend(events,'Location','northeast')
+subplot(2,3,5)
+legend(events,'Location','northeast')
+subplot(2,3,6)
+legend(events,'Location','northeast')
+% _________________________________________________________________________
+
+%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % -------------------------------------------------------------------------
 
