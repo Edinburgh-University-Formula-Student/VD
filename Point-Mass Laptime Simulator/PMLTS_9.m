@@ -1,20 +1,3 @@
-nr = numel(r);
-scale_factor = 1000/nr;
-scaledX = X.*scale_factor;
-scaledY = Y.*scale_factor;
-scaledZ = Z.*scale_factor;
-sanity_check = sqrt(diff(scaledX(:)).^2 + diff(scaledY(:)).^2 + diff(scaledZ(:)).^2);
-l_new = sum(sanity_check);
-r_new = r.*(1/scale_factor);
-track = 1 ./ r_new;
-track = track.';
-track = abs(track);
-small_apex = r_new(apex);
-apexX = scaledX(apex);
-apexY = scaledY(apex);
-apexZ = scaledZ(apex);
-deltaX = 1 * scale_factor;
-
 %% University of Edinburgh Formula Student
 % Point-Mass Laptime Simulator
 % Paul Wang, Vehicle Dynamics
